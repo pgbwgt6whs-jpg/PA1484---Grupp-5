@@ -17,8 +17,6 @@ API_BASE = "https://realtime-api.trafiklab.se/v1"
 
 STATUS_CHECK_INTERVAL_MS = 2000
 
-STOP_IDS = {"Karlskrona Centralstation": "740000230", "Campus Gräsvik": "740032188", "Bergåsa station": "740001537", "Karlskrona Kungsplan": "740020510", "Karlskrona centrum": "740023372", "Karlskrona Marinmuseum": "740017997", "Verkö": "740031840"}
-JOURNEY_STOPS = tuple(STOP_IDS)
 TRANSPORT_MODES = {"Bus": "BUS", "Train": "TRAIN", "Ferry": "BOAT", "All": None}
 
 
@@ -27,7 +25,10 @@ class Application:
         self.display, self.touch, self.handler = start_board()
         self.tile2_dark = False
         self.transport_type = "All" # Stores the currently selected transportation type, where "All" is used as the default value.
-        self.selected_stop = "Karlskrona Centralstation"  # Stores the currently selected stop, with Karlskrona Centralstation as the default value.
+        self.stop_names = []
+        self.stop_ids = {}
+        self.selected_stop = ""
+        self.saved_stop = ""
 
         #US4.3: track the outcome of the latest API request
         self.live_data_status = "Not requested yet"
@@ -37,8 +38,10 @@ class Application:
 
         self.create_ui()
         self.connect_wifi()
+        self.load_stop_names()
         self.update_connection_status() 
-        self.update_departure_screen()
+        if self.selected_stop:
+            self.update_departure_screen()
         self.last_departure_update = time.ticks_ms()
         self.auto_update_timer = lv.timer_create(self.auto_update_departures, 60000, None)
         log("student application ready")
@@ -200,14 +203,7 @@ class Application:
 
         # Creates a dropdown menu for selecting a stop.
         self.stop_dropdown = lv.dropdown(self.tile3)    
-        self.stop_dropdown.set_options("\n".join(JOURNEY_STOPS)) 
-
-        # Selects the previously saved stop instead of always selecting Karlskrona Centralstation
-        stops = JOURNEY_STOPS
-        if self.selected_stop in stops:
-            self.stop_dropdown.set_selected(stops.index(self.selected_stop))
-        else:
-            self.stop_dropdown.set_selected(0) # Selects "Karlskrona Centralstation" as the default stop (dropdown indexes start at 0).
+        self.stop_dropdown.set_options("")
   
         self.stop_dropdown.set_width(250)  # Sets the width of the stop dropdown menu.
         self.stop_dropdown.align(lv.ALIGN.TOP_LEFT, 250, 210)  # Positions the stop dropdown next to the "Select stop" label.
@@ -280,8 +276,7 @@ class Application:
         self.journey_from_label.align(lv.ALIGN.TOP_LEFT, 50, 130)
         #Creates a dropdown for choosing the starting point
         self.journey_from_dropdown = lv.dropdown(self.tile4)
-        self.journey_from_dropdown.set_options("\n".join(JOURNEY_STOPS))
-        self.journey_from_dropdown.set_selected(0)
+        self.journey_from_dropdown.set_options("")
         self.journey_from_dropdown.set_width(250)
         self.journey_from_dropdown.align(lv.ALIGN.TOP_LEFT, 230, 120)
         # Creates a label for the destination.
@@ -290,8 +285,7 @@ class Application:
         self.journey_to_label.align(lv.ALIGN.TOP_LEFT, 50, 200)
         # Creates a dropdown for choosing the destination.
         self.journey_to_dropdown = lv.dropdown(self.tile4)
-        self.journey_to_dropdown.set_options("\n".join(JOURNEY_STOPS))
-        self.journey_to_dropdown.set_selected(1)
+        self.journey_to_dropdown.set_options("")
         self.journey_to_dropdown.set_width(250)
         self.journey_to_dropdown.align(lv.ALIGN.TOP_LEFT, 230, 190)
          # Displays instructions for the user.
@@ -310,10 +304,13 @@ class Application:
         self.on_journey_changed(None) # Updates the journey selection label with the initial starting point and final destination stop 
 
     def on_journey_changed(self, _event): # Updates the journey selection label when the user selects a different starting point 
-        stops = JOURNEY_STOPS
+        stops = self.stop_names
+        if len(stops) < 2:
+            self.journey_selection_label.set_text("Stops are unavailable")
+            return
 
-        self.journey_from_stop =stops[self.journey_from_dropdown.get_selected()] # Defines the selected starting stop based on the user´s selection
-        self.journey_to_stop =stops[self.journey_to_dropdown.get_selected()] # Defines the selected final destination stop bassed on the user´s selection
+        self.journey_from_stop = stops[self.journey_from_dropdown.get_selected()]
+        self.journey_to_stop = stops[self.journey_to_dropdown.get_selected()]
 
         if self.journey_from_stop == self.journey_to_stop: # Checks if the selected starting stop and final destination stop are the same
             self.journey_selection_label.set_text("Choose different starting stop and final destination stop")
@@ -379,8 +376,54 @@ class Application:
             if response is not None:
                 response.close()
 
-    def get_stop_id(self): # Returns the stop ID for the currently selected stop based on the STOP_IDS dictionary
-        return STOP_IDS[self.selected_stop]
+    def load_stop_names(self):
+        try:
+            response = self.fetch_json(
+                API_BASE + "/stops/name/Karlskrona/?key=" + TRAFIKLAB_API_KEY
+            )
+            for stop in response.get("stop_groups", []):
+                name = stop.get("name")
+                stop_id = stop.get("id")
+                if name and stop_id and name not in self.stop_names:
+                    self.stop_names.append(name)
+                    self.stop_ids[name] = str(stop_id)
+                if len(self.stop_names) == 15:
+                    break
+
+            if not self.stop_names:
+                raise ValueError("Trafiklab returned no stops")
+
+            self.selected_stop = (
+                self.saved_stop if self.saved_stop in self.stop_names
+                else self.stop_names[0]
+            )
+            options = "\n".join(self.stop_names)
+            self.stop_dropdown.set_options(options)
+            self.stop_dropdown.set_selected(self.stop_names.index(self.selected_stop))
+            self.journey_from_dropdown.set_options(options)
+            self.journey_from_dropdown.set_selected(0)
+            self.journey_to_dropdown.set_options(options)
+            self.journey_to_dropdown.set_selected(
+                1 if len(self.stop_names) > 1 else 0
+            )
+            self.on_journey_changed(None)
+        except Exception as error:
+            self.stop_names = []
+            self.stop_ids = {}
+            self.selected_stop = ""
+            log("Stop lookup error: %r" % (error,))
+            self.departure_stop_label.set_text("Stop unavailable")
+            self.departure_info_label.set_text(
+                "Trafiklab ERROR: %s" % str(error)[:50]
+            )
+
+    def get_stop_id(self):
+        if not self.selected_stop:
+            raise ValueError("No stop selected")
+        stop_id = self.stop_ids.get(self.selected_stop)
+        if not stop_id:
+            raise ValueError("Stop not found: " + self.selected_stop)
+        return stop_id
 
 
     def get_departures(self): # Fetches departure data for the currently selected stop and transportation type from the Trafiklab API and returns it as a list of departures 
@@ -506,6 +549,8 @@ class Application:
     # FR3 - Automatic update of live departure data
     # -----------------------------------------------
     def auto_update_departures(self, timer):
+        if not self.selected_stop:
+            return
         self.update_departure_screen()
         self.last_departure_update = time.ticks_ms() 
 
@@ -533,7 +578,7 @@ class Application:
     """ US3.2 Handel stop selection"""
     def on_stop_changed(self, event):
 
-        stops = JOURNEY_STOPS
+        stops = self.stop_names
         index = self.stop_dropdown.get_selected() # Gets selected index
         if index >= len(stops): # Checks if index is valid
             return
@@ -545,7 +590,7 @@ class Application:
 
         self.selected_stop = selected # Save the selected stop
         log("Selected stop: " + selected)
-        self.show_selection_pending() # Update display without contacting Trafiklab 
+        self.update_departure_screen()
 
     """US1.3 Handle transport type selection"""
     def on_transport_changed(self, event):
@@ -567,6 +612,10 @@ class Application:
 
     def save_settings(self, event):
         #Saves the selected settings to ESP32 flash memory.
+
+        if not self.selected_stop:
+            self.save_status_label.set_text("No stop selected")
+            return
 
         settings = {
             "transport_type": self.transport_type,
@@ -594,8 +643,6 @@ class Application:
                 settings = json.load(file)
 
             valid_transports = ["Bus", "Train", "Ferry", "All"]
-            valid_stops = JOURNEY_STOPS
-
             saved_transport = settings.get("transport_type")
             saved_stop = settings.get("selected_stop")
 
@@ -603,9 +650,8 @@ class Application:
             if saved_transport in valid_transports:
                 self.transport_type = saved_transport
 
-            # Restores the saved stop.
-            if saved_stop in valid_stops:
-                self.selected_stop = saved_stop
+            if isinstance(saved_stop, str):
+                self.saved_stop = saved_stop
 
             log("Default settings loaded successfully")
 
@@ -618,15 +664,15 @@ class Application:
             with open("settings.json", "r") as file:  # Opens json file containing saved default settings
                 settings = json.load(file)
             valid_transports = ["Bus", "Train", "Ferry", "All"]
-            valid_stops = JOURNEY_STOPS
             saved_transport = settings.get("transport_type") #Reads previously saved default settings
             saved_stop = settings.get("selected_stop")
-            if (saved_transport not in valid_transports or saved_stop not in valid_stops): #Checks if both saved values are valid
+            if (saved_transport not in valid_transports or
+                    saved_stop not in self.stop_names):
                 raise ValueError("Invalid saved settings")
             self.transport_type = saved_transport #Restores the saved transportation type
             self.selected_stop = saved_stop #Restores the saved stop
             self.transport_dropdown.set_selected(valid_transports.index(self.transport_type)) #Updates the transportation type dropdown
-            self.stop_dropdown.set_selected(valid_stops.index(self.selected_stop))
+            self.stop_dropdown.set_selected(self.stop_names.index(self.selected_stop))
             self.show_selection_pending()
             #Display confirmation message
             log("Settings reset to stored defaults")
