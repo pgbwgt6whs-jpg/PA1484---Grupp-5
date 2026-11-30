@@ -1,5 +1,5 @@
 
-# PA1484 – Software Development: Project (Template)
+# PA1484 – Software Development: Project
 
 ## Introduction
 This project was developed by Group 5 as part of the PA1484 Software Development course.
