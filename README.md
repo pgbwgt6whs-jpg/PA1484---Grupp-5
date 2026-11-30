@@ -26,7 +26,7 @@ It can include:
 ## Building and running
 The application runs on an ESP32 microcontroller with a touchscreen. The project uses Visual Studio Code and PlatformIO for development and uploading the software.
 
-Building and Uploading
+**Building and Uploading**
 
 1. Open the project in Visual Studio Code with PlatformIO installed.
 
@@ -46,7 +46,7 @@ When the ESP32 starts, the application initializes the touchscreen, loads previo
 
 An internet connection is required to retrieve live data.
 
-Using the Application
+**Using the Application**
 
 Users navigate between the four screens by swiping horizontally on the touchscreen:
 
