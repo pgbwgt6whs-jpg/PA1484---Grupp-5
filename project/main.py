@@ -19,8 +19,6 @@ RESROBOT_TRIP_URL = "https://api.resrobot.se/v2.1/trip"
 
 STATUS_CHECK_INTERVAL_MS = 2000
 
-STOP_IDS = {"Karlskrona Centralstation": "740000230", "Campus Gräsvik": "740032188", "Bergåsa station": "740001537", "Karlskrona Kungsplan": "740020510", "Karlskrona centrum": "740023372", "Karlskrona Marinmuseum": "740017997", "Verkö": "740031840"}
-JOURNEY_STOPS = tuple(STOP_IDS)
 TRANSPORT_MODES = {"Bus": "BUS", "Train": "TRAIN", "Ferry": "BOAT", "All": None}
 
 
@@ -29,9 +27,12 @@ class Application:
         self.display, self.touch, self.handler = start_board()
         self.tile2_dark = False
         self.transport_type = "All" # Stores the currently selected transportation type, where "All" is used as the default value.
-        self.selected_stop = "Karlskrona Centralstation"  # Stores the currently selected stop, with Karlskrona Centralstation as the default value.
+        self.stop_names = []
+        self.stop_ids = {}
+        self.selected_stop = ""
+        self.saved_stop = ""
 
-        #US4.3: track the outcome of the latest API request
+        """US4.3: track the outcome of the latest API request"""
         self.live_data_status = "Not requested yet"
         self.last_data_update_ms = None
 
@@ -39,8 +40,10 @@ class Application:
 
         self.create_ui()
         self.connect_wifi()
+        self.load_stop_names()
         self.update_connection_status() 
-        self.update_departure_screen()
+        if self.selected_stop:
+            self.update_departure_screen()
         self.last_departure_update = time.ticks_ms()
         self.auto_update_timer = lv.timer_create(self.auto_update_departures, 60000, None)
         log("student application ready")
@@ -119,7 +122,7 @@ class Application:
         self.departure_title.align(lv.ALIGN.TOP_LEFT, 18, 12)
         self.tile2_label = self.departure_title  # Compatibility with older UI code.
 
-        # US4.2: a dedicated button makes a fresh request on demand.
+        """US4.2: a dedicated button makes a fresh request on demand."""
         self.refresh_button = lv.button(self.tile3)
         self.refresh_button.set_size(118, 42)
         self.refresh_button.align(lv.ALIGN.TOP_RIGHT, -18, 10)
@@ -177,7 +180,7 @@ class Application:
         self.settings_title.set_style_text_font(lv.font_montserrat_28, 0) # Sets the front size of the settings title.
         self.settings_title.align(lv.ALIGN.TOP_MID, 0, 30) # Positions the title at the top center of the screen.
 
-        # US4.3: two independently updated labels on the Settings screen.
+        """US4.3: two independently updated labels on the Settings screen."""
         self.wifi_status_label = lv.label(self.tile3)
         self.wifi_status_label.set_width(160)
         self.wifi_status_label.align(lv.ALIGN.TOP_LEFT, 50, 78)
@@ -202,14 +205,7 @@ class Application:
 
         # Creates a dropdown menu for selecting a stop.
         self.stop_dropdown = lv.dropdown(self.tile3)    
-        self.stop_dropdown.set_options("\n".join(JOURNEY_STOPS)) 
-
-        # Selects the previously saved stop instead of always selecting Karlskrona Centralstation
-        stops = JOURNEY_STOPS
-        if self.selected_stop in stops:
-            self.stop_dropdown.set_selected(stops.index(self.selected_stop))
-        else:
-            self.stop_dropdown.set_selected(0) # Selects "Karlskrona Centralstation" as the default stop (dropdown indexes start at 0).
+        self.stop_dropdown.set_options("")
   
         self.stop_dropdown.set_width(250)  # Sets the width of the stop dropdown menu.
         self.stop_dropdown.align(lv.ALIGN.TOP_LEFT, 250, 210)  # Positions the stop dropdown next to the "Select stop" label.
@@ -266,7 +262,7 @@ class Application:
         #Calls reset_settings() when the button is clicked
         self.reset_button.add_event_cb(self.reset_settings, lv.EVENT.CLICKED, None)
 
-        # US4.3: check Wi-Fi and update elapsed-time text every 2 seconds.
+        """US4.3: check Wi-Fi and update elapsed-time text every 2 seconds."""
         self.status_timer = lv.timer_create(self.on_status_timer, STATUS_CHECK_INTERVAL_MS, None)
         self.update_connection_status()
 
@@ -281,8 +277,7 @@ class Application:
         self.journey_from_label.align(lv.ALIGN.TOP_LEFT, 16, 47)  # Place the From label above the left dropdown.
         #Creates a dropdown for choosing the starting point
         self.journey_from_dropdown = lv.dropdown(self.tile4)
-        self.journey_from_dropdown.set_options("\n".join(JOURNEY_STOPS))
-        self.journey_from_dropdown.set_selected(0)
+        self.journey_from_dropdown.set_options("")  # Populate after the stop lookup.
         self.journey_from_dropdown.set_width(278)  # Leave room for long stop names.
         self.journey_from_dropdown.align(lv.ALIGN.TOP_LEFT, 16, 68)  # Align the From dropdown with its label.
         # Creates a label for the destination.
@@ -291,8 +286,7 @@ class Application:
         self.journey_to_label.align(lv.ALIGN.TOP_LEFT, 306, 47)  # Place the To label above the right dropdown.
         # Creates a dropdown for choosing the destination.
         self.journey_to_dropdown = lv.dropdown(self.tile4)
-        self.journey_to_dropdown.set_options("\n".join(JOURNEY_STOPS))
-        self.journey_to_dropdown.set_selected(1)
+        self.journey_to_dropdown.set_options("")  # Populate after the stop lookup.
         self.journey_to_dropdown.set_width(278)  # Match the width of the From dropdown.
         self.journey_to_dropdown.align(lv.ALIGN.TOP_LEFT, 306, 68)  # Place the To dropdown beside the From dropdown.
          # Displays instructions for the user.
@@ -331,10 +325,21 @@ class Application:
         self.on_journey_changed(None) # Updates the journey selection label with the initial starting point and final destination stop 
 
     def on_journey_changed(self, _event): # Updates the journey selection label when the user selects a different starting point 
-        stops = JOURNEY_STOPS
+        self.journey_info_label.set_text("")  # Clear the previous message.
+        self.journey_results.clean()  # Clear results for the previous stop pair.
+        self.journey_results.scroll_to_y(0, lv.ANIM.OFF)  # Reset scrolling to the top for new results.
+        stops = self.stop_names
+        from_index = self.journey_from_dropdown.get_selected()
+        to_index = self.journey_to_dropdown.get_selected()
+        if len(stops) < 2 or not (0 <= from_index < len(stops) and 0 <= to_index < len(stops)):
+            self.journey_from_stop = None  # Clear any selection from an earlier lookup.
+            self.journey_to_stop = None
+            self.journey_selection_label.set_text("Stops are unavailable")
+            self.journey_search_button.add_state(lv.STATE.DISABLED)
+            return
 
-        self.journey_from_stop =stops[self.journey_from_dropdown.get_selected()] # Defines the selected starting stop based on the user´s selection
-        self.journey_to_stop =stops[self.journey_to_dropdown.get_selected()] # Defines the selected final destination stop bassed on the user´s selection
+        self.journey_from_stop = stops[from_index]
+        self.journey_to_stop = stops[to_index]
 
         if self.journey_from_stop == self.journey_to_stop: # Checks if the selected starting stop and final destination stop are the same
             self.journey_selection_label.set_text("Choose different stops")  # Explain why the Search button is disabled.
@@ -342,13 +347,11 @@ class Application:
         else: 
             self.journey_selection_label.set_text("Ready to search")  # Indicate that the current stop pair can be searched.
             self.journey_search_button.remove_state(lv.STATE.DISABLED)  # Enable searching for a valid stop pair.
-        self.journey_info_label.set_text("")  # Clear the previous message.
-        self.journey_results.clean()  # Clear results for the previous stop pair.
-        self.journey_results.scroll_to_y(0, lv.ANIM.OFF)  # Reset scrolling to the top for new results.
 
     """US5.3: Search for journeys and render the results"""
     def on_journey_search(self, _event):
-        if self.journey_from_stop == self.journey_to_stop:  # Guard against an invalid search event.
+        # Reject search events when either stop is unavailable or both choices match.
+        if not self.journey_from_stop or not self.journey_to_stop or self.journey_from_stop == self.journey_to_stop:
             return
 
         self.journey_results.clean()  # Remove cards from the previous search.
@@ -392,21 +395,21 @@ class Application:
         return "%s/%s %s" % (timestamp[8:10], timestamp[5:7], timestamp[11:16])  # Show the date for overnight trips.
 
 
-    # US4.2 - Manual refresh via the existing Trafiklab pipeline.
+    """US4.2B - Manual refresh via the existing Trafiklab pipeline."""
     def on_manual_refresh(self, _event):
-        """Request fresh departure data when the Refresh button is pressed."""
+        #Request fresh departure data when the Refresh button is pressed.
         log("Manual departure refresh requested")
         self.update_departure_screen()
 
-    # US4.3 - Show real connectivity and the result of the latest fetch.
+    """US4.3 - Show real connectivity and the result of the latest fetch."""
     def on_status_timer(self, _timer):
         """Refresh status labels without making an additional API request."""
         self.update_connection_status()
 
 
-    # US4.3 - Show real Wi-Fi connectivity and live data status
+    """US4.3 - Show real Wi-Fi connectivity and live data status"""
     def update_connection_status(self):
-        """Show actual Wi-Fi state and most recent Trafiklab request state."""
+        #Show actual Wi-Fi state and most recent Trafiklab request state.
 
         connected = network.WLAN(network.STA_IF).isconnected()
 
@@ -415,8 +418,7 @@ class Application:
         if not connected:
             data_text = "Live data: Offline (no Wi-Fi)"
 
-        elif (
-            self.live_data_status in (
+        elif (self.live_data_status in (
                 "Realtime available",
                 "Scheduled only",
                 "No departures")
@@ -450,8 +452,55 @@ class Application:
             if response is not None:
                 response.close()
 
-    def get_stop_id(self): # Returns the stop ID for the currently selected stop based on the STOP_IDS dictionary
-        return STOP_IDS[self.selected_stop]
+    def load_stop_names(self):
+        try:
+            response = self.fetch_json(
+                API_BASE + "/stops/name/Karlskrona/?key=" + TRAFIKLAB_API_KEY
+            )
+            for stop in response.get("stop_groups", []):
+                name = stop.get("name")
+                stop_id = stop.get("id")
+                if name and stop_id and name not in self.stop_names:
+                    self.stop_names.append(name)
+                    self.stop_ids[name] = str(stop_id)
+                if len(self.stop_names) == 15:
+                    break
+
+            if not self.stop_names:
+                raise ValueError("Trafiklab returned no stops")
+
+            self.selected_stop = (
+                self.saved_stop if self.saved_stop in self.stop_names
+                else self.stop_names[0]
+            )
+            options = "\n".join(self.stop_names)
+            self.stop_dropdown.set_options(options)
+            self.stop_dropdown.set_selected(self.stop_names.index(self.selected_stop))
+            self.journey_from_dropdown.set_options(options)
+            self.journey_from_dropdown.set_selected(0)
+            self.journey_to_dropdown.set_options(options)
+            self.journey_to_dropdown.set_selected(
+                1 if len(self.stop_names) > 1 else 0
+            )
+            self.on_journey_changed(None)
+        except Exception as error:
+            self.stop_names = []
+            self.stop_ids = {}
+            self.selected_stop = ""
+            log("Stop lookup error: %r" % (error,))
+            self.departure_stop_label.set_text("Stop unavailable")
+            self.departure_info_label.set_text(
+                "Trafiklab ERROR: %s" % str(error)[:50]
+            )
+            self.on_journey_changed(None)  # Disable journey search after a failed stop lookup.
+
+    def get_stop_id(self):
+        if not self.selected_stop:
+            raise ValueError("No stop selected")
+        stop_id = self.stop_ids.get(self.selected_stop)
+        if not stop_id:
+            raise ValueError("Stop not found: " + self.selected_stop)
+        return stop_id
 
     def get_departures(self): # Fetches departure data for the currently selected stop and transportation type from the Trafiklab API and returns it as a list of departures 
         if not network.WLAN(network.STA_IF).isconnected():
@@ -462,8 +511,10 @@ class Application:
 
     """US5.3: Fetch and rank the top 5 matching journeys"""
     def get_matching_journeys(self, from_stop, to_stop):
-        origin_id = STOP_IDS[from_stop]  # Map the starting stop name to its national stop ID.
-        destination_id = STOP_IDS[to_stop]  # Map the destination name to its national stop ID.
+        origin_id = self.stop_ids.get(from_stop)  # Use the national ID from the shared stop lookup.
+        destination_id = self.stop_ids.get(to_stop)
+        if not origin_id or not destination_id:  # A stale stop selection cannot be sent to ResRobot.
+            raise RuntimeError("Stops are unavailable")
         if origin_id == destination_id:  # Skip the request when both choices refer to the same stop.
             return []
 
@@ -547,7 +598,7 @@ class Application:
         # Updates departure screen with the latest departure data
         self.departure_info_label.set_text("Loading departures...")
 
-        # US4.3: Update status when a new API request starts
+        """US4.3: Update status when a new API request starts"""
         self.live_data_status = "Loading..."
         self.update_connection_status()
 
@@ -643,6 +694,8 @@ class Application:
     # FR3 - Automatic update of live departure data
     # -----------------------------------------------
     def auto_update_departures(self, timer):
+        if not self.selected_stop:
+            return
         self.update_departure_screen()
         self.last_departure_update = time.ticks_ms() 
 
@@ -670,7 +723,7 @@ class Application:
     """ US3.2 Handel stop selection"""
     def on_stop_changed(self, event):
 
-        stops = JOURNEY_STOPS
+        stops = self.stop_names
         index = self.stop_dropdown.get_selected() # Gets selected index
         if index >= len(stops): # Checks if index is valid
             return
@@ -682,7 +735,7 @@ class Application:
 
         self.selected_stop = selected # Save the selected stop
         log("Selected stop: " + selected)
-        self.show_selection_pending() # Update display without contacting Trafiklab 
+        self.update_departure_screen()
 
     """US1.3 Handle transport type selection"""
     def on_transport_changed(self, event):
@@ -704,6 +757,10 @@ class Application:
 
     def save_settings(self, event):
         #Saves the selected settings to ESP32 flash memory.
+
+        if not self.selected_stop:
+            self.save_status_label.set_text("No stop selected")
+            return
 
         settings = {
             "transport_type": self.transport_type,
@@ -731,8 +788,6 @@ class Application:
                 settings = json.load(file)
 
             valid_transports = ["Bus", "Train", "Ferry", "All"]
-            valid_stops = JOURNEY_STOPS
-
             saved_transport = settings.get("transport_type")
             saved_stop = settings.get("selected_stop")
 
@@ -740,9 +795,8 @@ class Application:
             if saved_transport in valid_transports:
                 self.transport_type = saved_transport
 
-            # Restores the saved stop.
-            if saved_stop in valid_stops:
-                self.selected_stop = saved_stop
+            if isinstance(saved_stop, str):
+                self.saved_stop = saved_stop
 
             log("Default settings loaded successfully")
 
@@ -755,15 +809,15 @@ class Application:
             with open("settings.json", "r") as file:  # Opens json file containing saved default settings
                 settings = json.load(file)
             valid_transports = ["Bus", "Train", "Ferry", "All"]
-            valid_stops = JOURNEY_STOPS
             saved_transport = settings.get("transport_type") #Reads previously saved default settings
             saved_stop = settings.get("selected_stop")
-            if (saved_transport not in valid_transports or saved_stop not in valid_stops): #Checks if both saved values are valid
+            if (saved_transport not in valid_transports or
+                    saved_stop not in self.stop_names):
                 raise ValueError("Invalid saved settings")
             self.transport_type = saved_transport #Restores the saved transportation type
             self.selected_stop = saved_stop #Restores the saved stop
             self.transport_dropdown.set_selected(valid_transports.index(self.transport_type)) #Updates the transportation type dropdown
-            self.stop_dropdown.set_selected(valid_stops.index(self.selected_stop))
+            self.stop_dropdown.set_selected(self.stop_names.index(self.selected_stop))
             self.show_selection_pending()
             #Display confirmation message
             log("Settings reset to stored defaults")
