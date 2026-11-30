@@ -30,7 +30,7 @@ class Application:
         self.selected_stop = ""
         self.saved_stop = ""
 
-        #US4.3: track the outcome of the latest API request
+        """US4.3: track the outcome of the latest API request"""
         self.live_data_status = "Not requested yet"
         self.last_data_update_ms = None
 
@@ -120,7 +120,7 @@ class Application:
         self.departure_title.align(lv.ALIGN.TOP_LEFT, 18, 12)
         self.tile2_label = self.departure_title  # Compatibility with older UI code.
 
-        # US4.2: a dedicated button makes a fresh request on demand.
+        """US4.2: a dedicated button makes a fresh request on demand."""
         self.refresh_button = lv.button(self.tile3)
         self.refresh_button.set_size(118, 42)
         self.refresh_button.align(lv.ALIGN.TOP_RIGHT, -18, 10)
@@ -178,7 +178,7 @@ class Application:
         self.settings_title.set_style_text_font(lv.font_montserrat_28, 0) # Sets the front size of the settings title.
         self.settings_title.align(lv.ALIGN.TOP_MID, 0, 30) # Positions the title at the top center of the screen.
 
-        # US4.3: two independently updated labels on the Settings screen.
+        """US4.3: two independently updated labels on the Settings screen."""
         self.wifi_status_label = lv.label(self.tile3)
         self.wifi_status_label.set_width(160)
         self.wifi_status_label.align(lv.ALIGN.TOP_LEFT, 50, 78)
@@ -261,7 +261,7 @@ class Application:
         #Calls reset_settings() when the button is clicked
         self.reset_button.add_event_cb(self.reset_settings, lv.EVENT.CLICKED, None)
 
-        # US4.3: check Wi-Fi and update elapsed-time text every 2 seconds.
+        """US4.3: check Wi-Fi and update elapsed-time text every 2 seconds."""
         self.status_timer = lv.timer_create(self.on_status_timer, STATUS_CHECK_INTERVAL_MS, None)
         self.update_connection_status()
 
@@ -318,21 +318,21 @@ class Application:
             self.journey_selection_label.set_text("From: %s\nto: %s" % (self.journey_from_stop, self.journey_to_stop))
 
 
-    # US4.2 - Manual refresh via the existing Trafiklab pipeline.
+    """US4.2B - Manual refresh via the existing Trafiklab pipeline."""
     def on_manual_refresh(self, _event):
-        """Request fresh departure data when the Refresh button is pressed."""
+        #Request fresh departure data when the Refresh button is pressed.
         log("Manual departure refresh requested")
         self.update_departure_screen()
 
-    # US4.3 - Show real connectivity and the result of the latest fetch.
+    """US4.3 - Show real connectivity and the result of the latest fetch."""
     def on_status_timer(self, _timer):
         """Refresh status labels without making an additional API request."""
         self.update_connection_status()
 
 
-    # US4.3 - Show real Wi-Fi connectivity and live data status
+    """US4.3 - Show real Wi-Fi connectivity and live data status"""
     def update_connection_status(self):
-        """Show actual Wi-Fi state and most recent Trafiklab request state."""
+        #Show actual Wi-Fi state and most recent Trafiklab request state.
 
         connected = network.WLAN(network.STA_IF).isconnected()
 
@@ -341,8 +341,7 @@ class Application:
         if not connected:
             data_text = "Live data: Offline (no Wi-Fi)"
 
-        elif (
-            self.live_data_status in (
+        elif (self.live_data_status in (
                 "Realtime available",
                 "Scheduled only",
                 "No departures")
@@ -453,7 +452,7 @@ class Application:
         # Updates departure screen with the latest departure data
         self.departure_info_label.set_text("Loading departures...")
 
-        # US4.3: Update status when a new API request starts
+        """US4.3: Update status when a new API request starts"""
         self.live_data_status = "Loading..."
         self.update_connection_status()
 
