@@ -24,12 +24,43 @@ It can include:
 ### Prerequisites
 ### Installation
 ## Building and running
-This is where you explain how to make the project run.
-Examples of things to describe:
-- How to build/upload the program to the ESP32
-- What your startup procedure looks like
-- If the program accepts different arguments or modes
-- How to operate the program (e.g., touchscreen interaction)
+The application runs on an ESP32 microcontroller with a touchscreen. The project uses Visual Studio Code and PlatformIO for development and uploading the software.
+
+Building and Uploading
+
+Open the project in Visual Studio Code with PlatformIO installed.
+
+Connect the ESP32 to the computer using a USB cable.
+
+Configure the Wi-Fi credentials and Trafiklab API key in secrets.py.
+
+Build and upload the required firmware using the project's PlatformIO configuration.
+
+Upload the MicroPython application files to the ESP32 using the project's upload procedure.
+
+Restart the ESP32 to launch the application.
+
+Starting the Application
+
+When the ESP32 starts, the application initializes the touchscreen, loads previously saved settings and attempts to connect to Wi-Fi. It then requests live departure information from the Trafiklab API.
+
+An internet connection is required to retrieve live data.
+
+Using the Application
+
+Users navigate between the four screens by swiping horizontally on the touchscreen:
+
+Starting screen: Displays project information and group members.
+
+Departures screen: Shows live departure times, transport lines, destinations and departure status. Users can refresh the data manually.
+
+Settings screen: Allows users to select a stop and transportation type, save or reset default settings, and view connection status.
+
+Journey selection screen: Allows users to choose a starting stop and destination.
+
+The departure information is automatically refreshed every 60 seconds.
+
+The application does not require command-line arguments. Users interact with it through the touchscreen.
 ## Features
 Lastly, write which of the user stories you did and didn't develop in this project,
 in the form of a checklist. Like this:
