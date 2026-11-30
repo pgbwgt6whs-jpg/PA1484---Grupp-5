@@ -44,5 +44,5 @@ in the form of a checklist. Like this:
 - [x] US4.2: As a user, I want to manually refresh the departure data.
 - [x] US4.3: As a user, I want to see the current Wi-Fi connection and live data status on the settings screen.
 - [x] US5.1: As a user, I want to access a journey selection screen
-- [ ] US5.2: As a user, I want to select a starting stop and a final destination stop.
+- [x] US5.2: As a user, I want to select a starting stop and a final destination stop.
 - [ ] US5.3: As a user, I want to see the top 5 matching journeys that show the departure time for each intermediate stop where I must change transportation.
