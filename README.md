@@ -1,14 +1,6 @@
 
 # PA1484 – Software Development: Project (Template)
-## Template information
-This template should help your team write a good README file for your project.
-(Your file should be named `README.md` in your project directory.) You are of
-course free to add more sections to your README if you want to.
-Readme-files on GitHub are formatted using Markdown. You can find information about
-how to format using Markdown here:
-https://docs.github.com/en/get-started/writing-on-github/getting-started-with-
-writing-and-formatting-on-github/basic-writing-and-formatting-syntax
-Your README file should include the at least the following sections:
+
 ## Introduction
 This project was developed by Group 5 as part of the PA1484 Software Development course.
 
