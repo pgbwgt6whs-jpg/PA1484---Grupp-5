@@ -40,7 +40,7 @@ Building and Uploading
 
 6. Restart the ESP32 to launch the application.
 
-#Starting the Application
+**Starting the Application**
 
 When the ESP32 starts, the application initializes the touchscreen, loads previously saved settings and attempts to connect to Wi-Fi. It then requests live departure information from the Trafiklab API.
 
