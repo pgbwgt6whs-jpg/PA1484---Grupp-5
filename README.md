@@ -10,9 +10,7 @@ The project is a public transportation information system built using an ESP32 w
 
 The application uses the Trafiklab API to retrieve real-time departure information through Wi-Fi. It is developed using MicroPython, LVGL for the touchscreen interface, and PlatformIO with Visual Studio Code for the ESP32 development environment.
 ## Getting started
-This section should guide a new developer through the steps of how to set up the
-project and install the dependencies they need to start developing.
-It can include:
+
 ### Prerequisites
 The following hardware and software are required:
 
@@ -82,8 +80,7 @@ The departure information is automatically refreshed every 60 seconds.
 
 The application does not require command-line arguments. Users interact with it through the touchscreen.
 ## Features
-Lastly, write which of the user stories you did and didn't develop in this project,
-in the form of a checklist. Like this:
+
 - [x] US1.1: As a user, I want to see a starting screen displaying the project name, current program version, group number, and members names.
 - [x] US1.2B: As a user, I want to see the departure screen showing departure data: departure time, line, destination, and departure status for any destinations in Karlskrona using live data from Trafiklab.
 - [x] US2.1: As a user, I want to navigate between different screens by sliding a finger over the touchscreen.
