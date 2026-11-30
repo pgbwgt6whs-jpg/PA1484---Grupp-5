@@ -1,5 +1,5 @@
 
-# PA1484 – Software Development: Project
+# PA1484 – Software Development: Public Transport Information and Interaction on ESP32
 
 ## Introduction
 This project was developed by Group 5 as part of the PA1484 Software Development course.
