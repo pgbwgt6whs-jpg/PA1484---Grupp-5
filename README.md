@@ -28,19 +28,19 @@ The application runs on an ESP32 microcontroller with a touchscreen. The project
 
 Building and Uploading
 
-Open the project in Visual Studio Code with PlatformIO installed.
+1. Open the project in Visual Studio Code with PlatformIO installed.
 
-Connect the ESP32 to the computer using a USB cable.
+2. Connect the ESP32 to the computer using a USB cable.
 
-Configure the Wi-Fi credentials and Trafiklab API key in secrets.py.
+3. Configure the Wi-Fi credentials and Trafiklab API key in secrets.py.
 
-Build and upload the required firmware using the project's PlatformIO configuration.
+4. Build and upload the required firmware using the project's PlatformIO configuration.
 
-Upload the MicroPython application files to the ESP32 using the project's upload procedure.
+5. Upload the MicroPython application files to the ESP32 using the project's upload procedure.
 
-Restart the ESP32 to launch the application.
+6. Restart the ESP32 to launch the application.
 
-Starting the Application
+#Starting the Application
 
 When the ESP32 starts, the application initializes the touchscreen, loads previously saved settings and attempts to connect to Wi-Fi. It then requests live departure information from the Trafiklab API.
 
