@@ -10,12 +10,13 @@ https://docs.github.com/en/get-started/writing-on-github/getting-started-with-
 writing-and-formatting-on-github/basic-writing-and-formatting-syntax
 Your README file should include the at least the following sections:
 ## Introduction
-This part should give a general introduction to your project. Briefly describe your
-project:
-- What the system does
-- What problem it solves
-- What technologies it uses (ESP32, touchscreen, API, PlatformIO)
-- What the main functionality is
+This project was developed by Group 5 as part of the PA1484 Software Development course.
+
+Group members: Elsa, Sedra, Ayat, Mette & Emily
+
+The project is a public transportation information system built using an ESP32 with a touchscreen. It allows users to view live departures in Karlskrona, select stops and transportation types, save default settings, and choose a starting point and destination for a journey.
+
+The application uses the Trafiklab API to retrieve real-time departure information through Wi-Fi. It is developed using MicroPython, LVGL for the touchscreen interface, and PlatformIO with Visual Studio Code for the ESP32 development environment.
 ## Getting started
 This section should guide a new developer through the steps of how to set up the
 project and install the dependencies they need to start developing.
