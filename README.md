@@ -14,7 +14,35 @@ This section should guide a new developer through the steps of how to set up the
 project and install the dependencies they need to start developing.
 It can include:
 ### Prerequisites
+The following hardware and software are required:
+
+- ESP32 microcontroller with a compatible touchscreen.
+  
+- Visual Studio Code with the PlatformIO extension.
+  
+- Git for cloning the repository.
+  
+- MicroPython and the required project libraries, including LVGL.
+  
+- Wi-Fi connection.
+  
+- Trafiklab API key to access live departure data.
+  
+- USB cable to connect the ESP32 to a computer.
+  
 ### Installation
+1. Clone the project repository from GitHub and open it in Visual Studio Code.
+
+2. Install the PlatformIO extension if it is not already installed.
+
+3. Connect the ESP32 to the computer using a USB cable.
+
+4. Set up the required firmware and dependencies according to the project's configuration.
+
+5. Create a local secrets.py file containing the Wi-Fi credentials and Trafiklab API key.
+
+6. Make sure the project files are ready to be uploaded to the ESP32.
+   
 ## Building and running
 The application runs on an ESP32 microcontroller with a touchscreen. The project uses Visual Studio Code and PlatformIO for development and uploading the software.
 
