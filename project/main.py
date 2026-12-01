@@ -45,7 +45,7 @@ class Application:
         if self.selected_stop:
             self.update_departure_screen()
         self.last_departure_update = time.ticks_ms()
-        self.auto_update_timer = lv.timer_create(self.auto_update_departures, 60000, None)
+        self.auto_update_timer = lv.timer_create(self.auto_update_departures, 60000, None)  #Automaticallt update departures every 60 seconds
         log("student application ready")
 
 
@@ -210,12 +210,12 @@ class Application:
         self.stop_dropdown.set_width(250)  # Sets the width of the stop dropdown menu.
         self.stop_dropdown.align(lv.ALIGN.TOP_LEFT, 250, 210)  # Positions the stop dropdown next to the "Select stop" label.
 
+        # Runs when the selected stop changes
         self.stop_dropdown.add_event_cb(
             self.on_stop_changed,
             lv.EVENT.VALUE_CHANGED,
             None
-            )  # Calls on_stop_changed() when the user selects a different stop.
-
+            ) 
 
         """US3.3: Enable Transportation Type Selection"""
         # Creates a label describing the transportation type dropdown.
@@ -483,12 +483,13 @@ class Application:
                 if name and stop_id and name not in self.stop_names:
                     self.stop_names.append(name)
                     self.stop_ids[name] = str(stop_id)
-                if len(self.stop_names) == 15:
-                    break
+                if len(self.stop_names) == 15:    #Limits the dropdown to 15 stops 
+                    break 
 
             if not self.stop_names:
                 raise ValueError("Trafiklab returned no stops")
 
+            #Restore saved stop or use the first available stop
             self.selected_stop = (
                 self.saved_stop if self.saved_stop in self.stop_names
                 else self.stop_names[0]
@@ -504,7 +505,7 @@ class Application:
             )
             self.on_journey_changed(None)
         except Exception as error:
-            self.stop_names = []
+            self.stop_names = []      
             self.stop_ids = {}
             self.selected_stop = ""
             log("Stop lookup error: %r" % (error,))
@@ -714,10 +715,11 @@ class Application:
     # FR3 - Automatic update of live departure data
     # -----------------------------------------------
     def auto_update_departures(self, timer):
+        #skip update if no stop is selected 
         if not self.selected_stop:
             return
         self.update_departure_screen()
-        self.last_departure_update = time.ticks_ms() 
+        self.last_departure_update = time.ticks_ms()  #store the time on latest update 
 
 
     def show_selection_pending(self):
@@ -740,10 +742,10 @@ class Application:
         self.update_connection_status()
 
 
-    """ US3.2 Handel stop selection"""
+    """ US3.2 Handeles stop selection"""  
     def on_stop_changed(self, event):
 
-        stops = self.stop_names
+        stops = self.stop_names # Get all available stops
         index = self.stop_dropdown.get_selected() # Gets selected index
         if index >= len(stops): # Checks if index is valid
             return

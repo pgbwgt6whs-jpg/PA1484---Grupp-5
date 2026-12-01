@@ -1,143 +1,97 @@
-# ESP32-T4-S3-MicroPython-Template
 
-Welcome to the lab using the ESP32-T4-S3 LilyGO!
+# PA1484 – Software Development: Public Transport Information and Interaction on ESP32
 
-This repository serves as a foundation for software engineering projects aimed at the ESP32 hardware.
-This document will guide you through the setup process and help you prepare to work with your ESP32 hardware.
+## Introduction
+This project was developed by Group 5 as part of the PA1484 Software Development course.
 
-The supplied firmware already contains MicroPython and LVGL. You write Python;
-you do not compile MicroPython, LVGL, or a GUI library.
+Group members: Elsa, Sedra, Ayat, Mette & Emily
 
----
+The project is a public transportation information system built using an ESP32 with a touchscreen. It allows users to view live departures in Karlskrona, select stops and transportation types, save default settings, and choose a starting point and destination for a journey.
 
-# How to get started
+The application uses the Trafiklab API to retrieve real-time departure information through Wi-Fi. It is developed using MicroPython, LVGL for the touchscreen interface, and PlatformIO with Visual Studio Code for the ESP32 development environment.
+## Getting started
 
-The student workflow works on Windows, Linux, and macOS. The first PlatformIO
-setup can take several minutes while tools are installed.
+### Prerequisites
+The following hardware and software are required:
 
-## PlatformIO
+- ESP32 microcontroller with a compatible touchscreen.
+  
+- Visual Studio Code with the PlatformIO extension.
+  
+- Git for cloning the repository.
+  
+- MicroPython and the required project libraries, including LVGL.
+  
+- Wi-Fi connection.
+  
+- Trafiklab API key to access live departure data.
+  
+- USB cable to connect the ESP32 to a computer.
+  
+### Installation
+1. Clone the project repository from GitHub and open it in Visual Studio Code.
 
-1. Install Visual Studio Code
-   * Visit [Visual Studio Code's website](https://code.visualstudio.com/download) and download the latest version or use the package manager of your system.
-   * Run `Visual Studio Code` and follow the steps.
-2. Install the correct extension.
-   * Head over to the extensions tab on your left.
-   * Search for ["PlatformIO IDE"](https://marketplace.visualstudio.com/items?itemName=platformio.platformio-ide) and install it.
+2. Install the PlatformIO extension if it is not already installed.
 
+3. Connect the ESP32 to the computer using a USB cable.
 
-## Linux: serial port access
+4. Set up the required firmware and dependencies according to the project's configuration.
 
-Windows and macOS need no extra setup. On Linux the board's serial port is
-owned by a system group, so PlatformIO cannot open it until you grant access.
-Install the PlatformIO udev rules once:
+5. Create a local secrets.py file containing the Wi-Fi credentials and Trafiklab API key.
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/platformio/platformio-core/develop/platformio/assets/system/99-platformio-udev.rules \
-  | sudo tee /etc/udev/rules.d/99-platformio-udev.rules
-sudo udevadm control --reload-rules
-sudo udevadm trigger
-```
+6. Make sure the project files are ready to be uploaded to the ESP32.
+   
+## Building and running
+The application runs on an ESP32 microcontroller with a touchscreen. The project uses Visual Studio Code and PlatformIO for development and uploading the software.
 
-Then unplug and reconnect the board. If the port is still unreadable, add
-yourself to the group that owns it (`ls -l /dev/ttyACM0` shows which):
-`dialout` on Debian/Ubuntu, `uucp` on Arch.
+**Building and Uploading**
 
-```bash
-sudo usermod -aG dialout $USER   # or uucp
-```
+1. Open the project in Visual Studio Code with PlatformIO installed.
 
-Log out and back in for the group change to take effect.
+2. Connect the ESP32 to the computer using a USB cable.
 
-## How to run the program
+3. Configure the Wi-Fi credentials and Trafiklab API key in secrets.py.
 
-1. Open the locally cloned repository with Visual Studio Code
-    * If the "Do you trust the authors of the files in this folder?" dialog appears, click on "Yes, I trust the authors"
-2. Open up the file `project/main.py`
-3. Connect your ESP32 to your computer via a USB cable.
-4. Open the PlatformIO tab in the left sidebar, expand
-   **Project Tasks > t4s3-micropython > Custom**, and run **Deploy complete
-   project**. This flashes the MicroPython firmware and your Python files in
-   one step, and is what the Upload button runs too.
+4. Build and upload the required firmware using the project's PlatformIO configuration.
 
-Once the board has firmware on it, **Flash Python application** is faster for
-everyday work: it writes only your `project/` files and leaves the firmware
-alone.
+5. Upload the MicroPython application files to the ESP32 using the project's upload procedure.
 
-![PlatformIO tasks for this project](./assets/screenshot.png)
+6. Restart the ESP32 to launch the application.
 
----
+**Starting the Application**
 
-# What to add where
+When the ESP32 starts, the application initializes the touchscreen, loads previously saved settings and attempts to connect to Wi-Fi. It then requests live departure information from the Trafiklab API.
 
-Your code belongs in the `/project` folder. The only place you should add, change, or remove things from is the [**/project**](project/main.py) folder. Changing anything else might break the code and cause a lot of headaches for all involved parties.
+An internet connection is required to retrieve live data.
 
-## How to connect to Wi-Fi
+**Using the Application**
 
-The T4-S3 has built-in Wi-Fi, but it cannot connect to eduroam. Use another
-network or a phone hotspot.
+Users navigate between the four screens by swiping horizontally on the touchscreen:
 
-Add or modify the `project/secrets.py` file, then set the SSID
-(network name) and password.
+Starting screen: Displays project information and group members.
 
-```python
-WIFI_SSID      = "SSID"
-WIFI_PASSWORD  = "PWD"
-```
+Departures screen: Shows live departure times, transport lines, destinations and departure status. Users can refresh the data manually.
 
-Never commit real credentials to GitHub. `project/secrets.py` is excluded by
-the supplied `.gitignore`.
+Settings screen: Allows users to select a stop and transportation type, save or reset default settings, and view connection status.
 
----
+Journey selection screen: Allows users to choose a starting stop and destination.
 
-# Troubleshooting
+The departure information is automatically refreshed every 60 seconds.
 
-## The screen still shows the old interface, and touch does nothing
+The application does not require command-line arguments. Users interact with it through the touchscreen.
+## Features
 
-The board is probably still in upload mode. Tap **RESET/RST once**. 
-A retained image on the AMOLED does not mean the application is running.
-
-## Upload cannot connect
-
-1. Stop PlatformIO Monitor with `Ctrl+C`.
-2. Disconnect and reconnect the USB cable if the port is locked.
-3. Repeat the BOOT/RESET upload-mode sequence.
-4. Start Upload again.
-
-On Linux, `Permission denied` on `/dev/ttyACM0` means the udev rules above are
-not installed.
-
-## Upload stops at "Stub running... No serial data received"
-
-The board flashes over the ESP32-S3's built-in USB port, where the baud rate is
-virtual and cannot be renegotiated. Check that `upload_speed` in
-`platformio.ini` is still `115200`; raising it produces exactly this error.
-
-After a failed upload the board may not restart on its own. Press **RESET**
-by hand before retrying.
-
-## Upload fails with "Invalid head of packet"
-
-This appears once a Python application is already running on the board: it
-prints to the same USB port the uploader needs, and the automatic reset into
-upload mode cannot interrupt it. Enter upload mode by hand instead.
-
-1. Hold **BOOT**.
-2. Tap **RESET**.
-3. Release **BOOT**.
-4. Start the upload task immediately.
-
-The board stays in upload mode afterwards, so press **RESET** once when the
-upload finishes to start your application.
-
-Close PlatformIO Monitor first if it is running; anything else holding the
-serial port causes the same error.
-
-## The screen is black
-
-Open PlatformIO Monitor after resetting. Startup errors are printed at 115200
-baud and also stored as `/debug.log` on the device.
-
-
-## LilyGo tutorial
-
-Visit LilyGO [link](https://github.com/Xinyuan-LilyGO/LilyGo-AMOLED-Series)
+- [x] US1.1: As a user, I want to see a starting screen displaying the project name, current program version, group number, and members names.
+- [x] US1.2B: As a user, I want to see the departure screen showing departure data: departure time, line, destination, and departure status for any destinations in Karlskrona using live data from Trafiklab.
+- [x] US2.1: As a user, I want to navigate between different screens by sliding a finger over the touchscreen.
+- [x] US3.1: As a user, I want to access a settings screen.
+- [x] US3.2B: As a user, I want to select different stops from US1.2B.
+- [x] US3.3: As a user, I want to select a transport type (bus, train, ferry, and all) using a dropdown.
+- [x] US3.4: As a user, I want to save my current settings as the default and have them restored when the device restarts.
+- [x] US3.5: As a user, I want to reset my current settings to the stored default settings.
+- [x] US4.1: As a user, I want the live departure data to update automatically in 60 seconds.
+- [x] US4.2: As a user, I want to manually refresh the departure data.
+- [x] US4.3: As a user, I want to see the current Wi-Fi connection and live data status on the settings screen.
+- [x] US5.1: As a user, I want to access a journey selection screen
+- [x] US5.2: As a user, I want to select a starting stop and a final destination stop.
+- [ ] US5.3: As a user, I want to see the top 5 matching journeys that show the departure time for each intermediate stop where I must change transportation.
