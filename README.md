@@ -60,11 +60,11 @@ The application runs on an ESP32 microcontroller with a touchscreen. The project
 
 5. Select Build Python application to build the MicroPython application.
 
-6. Select Deploy complete project to deploy the project to the EP32-S3.
+6. Select Deploy complete project to deploy the project to the ESP32-S3.
 
-9. Restart the ESP32 to launch the application.
+7. Restart the ESP32 to launch the application.
 
-10. To view debugging information open PlatformIO -> Project Tasks -> t4s3-micropython -> General -> Monitor 
+8. To view debugging information open PlatformIO -> Project Tasks -> t4s3-micropython -> General -> Monitor 
 
 **Starting the Application**
 
