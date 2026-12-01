@@ -327,7 +327,7 @@ class Application:
     def on_journey_changed(self, _event): # Updates the journey selection label when the user selects a different starting point 
         self.journey_info_label.set_text("")  # Clear the previous message.
         self.journey_results.clean()  # Clear results for the previous stop pair.
-        self.journey_results.scroll_to_y(0, lv.ANIM.OFF)  # Reset scrolling to the top for new results.
+        self.journey_results.scroll_to_y(0, 0)  # Reset scrolling to the top for new results.
         stops = self.stop_names
         from_index = self.journey_from_dropdown.get_selected()
         to_index = self.journey_to_dropdown.get_selected()
@@ -355,7 +355,7 @@ class Application:
             return
 
         self.journey_results.clean()  # Remove cards from the previous search.
-        self.journey_results.scroll_to_y(0, lv.ANIM.OFF)  # Reset scrolling to the top for new results.
+        self.journey_results.scroll_to_y(0, 0)  # Reset scrolling to the top for new results.
         try:
             journeys = self.get_matching_journeys(self.journey_from_stop, self.journey_to_stop)  # Fetch ranked results for the selected stops.
         except RuntimeError as error:  # Handle connection and response failures.
@@ -397,9 +397,31 @@ class Application:
 
     """US4.2B - Manual refresh via the existing Trafiklab pipeline."""
     def on_manual_refresh(self, _event):
-        #Request fresh departure data when the Refresh button is pressed.
-        log("Manual departure refresh requested")
+        station = network.WLAN(network.STA_IF)
+        
+        if not station.isconnected(): 
+            log("Trying Wi-Fi connection again")
+            self.connect_wifi()
+
+        if not station.isconnected():
+                log("Wi-Fi connection failed")
+                self.departure_info_label.set_text("Wi-Fi disconnected")
+                return
+
+        log("Wi-Fi is connected")
+        if not self.selected_stop:
+            log("Starting TrafikLab stop lookup")
+            self.load_stop_names()
+            log("Stops loaded %d" % len(self.stop_names))
+
+        if not self.selected_stop:
+            log("No stops available")
+            self.departure_info_label.set_text("No stops loaded")
+            return 
+
+        log("Fetching departures from TrafikLab")
         self.update_departure_screen()
+        log("Departure requet is finished")
 
     """US4.3 - Show real connectivity and the result of the latest fetch."""
     def on_status_timer(self, _timer):
@@ -454,9 +476,7 @@ class Application:
 
     def load_stop_names(self):
         try:
-            response = self.fetch_json(
-                API_BASE + "/stops/name/Karlskrona/?key=" + TRAFIKLAB_API_KEY
-            )
+            response = self.fetch_json(API_BASE + "/stops/name/Karlskrona/?key=" + TRAFIKLAB_API_KEY, timeout=10)
             for stop in response.get("stop_groups", []):
                 name = stop.get("name")
                 stop_id = stop.get("id")
@@ -840,6 +860,10 @@ class Application:
         log("Wi-Fi connected" if station.isconnected()
             else "Wi-Fi could not connect (timeout)")
 
+        print("Wi-Fi status:", station.status())
+        print("Wi-Fi connected:", station.isconnected())
+        
+
 
 try:
     app = Application()
@@ -847,4 +871,3 @@ except Exception as error:
     log("FATAL: %r" % (error,))
     sys.print_exception(error)
     raise
-
