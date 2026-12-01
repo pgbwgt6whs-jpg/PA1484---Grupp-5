@@ -389,32 +389,32 @@ class Application:
     def format_journey_time(timestamp):
         return "%s/%s %s" % (timestamp[8:10], timestamp[5:7], timestamp[11:16])  # Show the date for overnight trips.
 
-    """US4.2B - Manual refresh via the existing Trafiklab pipeline."""
+    """US4.2B - Manual refresh via the existing Trafiklab pipeline """
     def on_manual_refresh(self, _event):
-        station = network.WLAN(network.STA_IF)
+        station = network.WLAN(network.STA_IF) # Creates a WLAN object to check Wi-Fi conncectivity 
         
-        if not station.isconnected(): 
-            log("Trying Wi-Fi connection again")
-            self.connect_wifi()
+        if not station.isconnected(): # Check if Wi-Fi is conncted before making a request to TrafikLab
+            log("Trying Wi-Fi connection again") 
+            self.connect_wifi() # Attempt to reconnect to Wi-Fi if not connected 
 
-        if not station.isconnected():
+        if not station.isconnected(): # Check again if Wi-Fi is connected after attempting to reconnect
                 log("Wi-Fi connection failed")
-                self.departure_info_label.set_text("Wi-Fi disconnected")
-                return
+                self.departure_info_label.set_text("Wi-Fi disconnected") # Update the departure info label
+                return 
 
         log("Wi-Fi is connected")
-        if not self.selected_stop:
+        if not self.selected_stop: # Check if a stop is selected before making a request to TrafikLab 
             log("Starting TrafikLab stop lookup")
             self.load_stop_names()
-            log("Stops loaded %d" % len(self.stop_names))
+            log("Stops loaded %d" % len(self.stop_names)) 
 
-        if not self.selected_stop:
+        if not self.selected_stop: # Checks again if a stop is selected 
             log("No stops available")
             self.departure_info_label.set_text("No stops loaded")
             return 
 
         log("Fetching departures from TrafikLab")
-        self.update_departure_screen()
+        self.update_departure_screen() # Update the departure screen with the latest departure data
         log("Departure requet is finished")
 
     """US4.3 - Show real connectivity and the result of the latest fetch."""
