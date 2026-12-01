@@ -100,7 +100,7 @@ class Application:
         self.tile1 = self.tileview.add_tile(0, 0, lv.DIR.RIGHT) # Tile 1 can be swiped to the right.
         self.tile2 = self.tileview.add_tile(1, 0, lv.DIR.LEFT | lv.DIR.RIGHT) # Tile 2 is located between tile 1 och tile 3, so navigation is allowed in both directions.
         self.tile3 = self.tileview.add_tile(2, 0, lv.DIR.LEFT | lv.DIR.RIGHT) # Tile 3 is the settings screen, so it can be swiped back to tile 2 and swiped to tile 4.
-        self.tile4 = self.tileview.add_tile(3,0, lv.DIR.LEFT)
+        self.tile4 = self.tileview.add_tile(3,0, lv.DIR.LEFT) # Tile 4 which can be swiped back and forth to tile 3
 
         self.tile1_label = lv.label(self.tile1)
         Intro_text = ("Public Transportation Information\n"
@@ -172,7 +172,6 @@ class Application:
         self.tile2.add_flag(lv.obj.FLAG.CLICKABLE)
         self.tile2.add_event_cb(self.on_tile2_clicked, lv.EVENT.CLICKED, None)
 
-
         """US3.1: Create a Settings Screen"""
         # Creates the title for the settings screen. 
         self.settings_title = lv.label(self.tile3)
@@ -211,11 +210,7 @@ class Application:
         self.stop_dropdown.align(lv.ALIGN.TOP_LEFT, 250, 210)  # Positions the stop dropdown next to the "Select stop" label.
 
         # Runs when the selected stop changes
-        self.stop_dropdown.add_event_cb(
-            self.on_stop_changed,
-            lv.EVENT.VALUE_CHANGED,
-            None
-            ) 
+        self.stop_dropdown.add_event_cb(self.on_stop_changed, lv.EVENT.VALUE_CHANGED, None) 
 
         """US3.3: Enable Transportation Type Selection"""
         # Creates a label describing the transportation type dropdown.
@@ -393,7 +388,6 @@ class Application:
     @staticmethod
     def format_journey_time(timestamp):
         return "%s/%s %s" % (timestamp[8:10], timestamp[5:7], timestamp[11:16])  # Show the date for overnight trips.
-
 
     """US4.2B - Manual refresh via the existing Trafiklab pipeline."""
     def on_manual_refresh(self, _event):
@@ -709,8 +703,6 @@ class Application:
         # Update colors for light/dark theme
         self.style_departure_screen()
 
-
-
     # -----------------------------------------------
     # FR3 - Automatic update of live departure data
     # -----------------------------------------------
@@ -779,15 +771,11 @@ class Application:
 
     def save_settings(self, event):
         #Saves the selected settings to ESP32 flash memory.
-
         if not self.selected_stop:
             self.save_status_label.set_text("No stop selected")
             return
 
-        settings = {
-            "transport_type": self.transport_type,
-            "selected_stop": self.selected_stop
-        }
+        settings = {"transport_type": self.transport_type, "selected_stop": self.selected_stop}
 
         try:
             # Saves the selected settings in a JSON file.
@@ -803,7 +791,6 @@ class Application:
 
     def load_settings(self):
         #Loads previously saved default settings.
-
         try:
             # Reads the saved settings from the JSON file.
             with open("settings.json", "r") as file:
@@ -864,8 +851,8 @@ class Application:
 
         print("Wi-Fi status:", station.status())
         print("Wi-Fi connected:", station.isconnected())
-        
 
+        
 
 try:
     app = Application()
